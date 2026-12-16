@@ -12,7 +12,8 @@ router = APIRouter(prefix="/jobs", tags=["jobs"])
 Database = Annotated[AsyncSession, Depends(get_db)]
 NOT_FOUND = {404: {"description": "Job not found"}}
 CONFLICT = {409: {"description": "The change conflicts with the job's progress"}}
-# Larger numbers overflow SQLite's integer and would fail with a 500.
+# A generous cap, far below SQLite's 64-bit limit. Past that limit the query
+# would fail with a 500 instead of a 422.
 MAX_OFFSET = 2_147_483_647
 
 
