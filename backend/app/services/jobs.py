@@ -1,11 +1,12 @@
 """Job queries and business rules. Nothing here knows about HTTP."""
 
 from collections.abc import Sequence
+from uuid import uuid4
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import JobStatus
+from app.models import JobCreate, JobStatus
 from app.orm import Job
 
 
@@ -43,4 +44,13 @@ async def get_job(db: AsyncSession, job_id: str) -> Job:
     job = await db.get(Job, job_id)
     if job is None:
         raise JobNotFoundError(job_id)
+    return job
+
+
+async def create_job(db: AsyncSession, data: JobCreate) -> Job:
+    # A random ID needs no "read the last one and add one" step, which breaks
+    # when two requests arrive together.
+    job = Job(job_id=f"job-{uuid4()}", **data.model_dump())
+    db.add(job)
+    await db.commit()
     return job

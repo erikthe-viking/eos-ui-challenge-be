@@ -1,10 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import JobStatus, JobSummaryItem
+from app.models import JobCreate, JobStatus, JobSummaryItem
 from app.services import jobs as job_service
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -42,8 +42,10 @@ async def get_job(job_id: str, db: Database):
 
 
 @router.post("", response_model=JobSummaryItem, status_code=201)
-async def create_job():
-    raise NotImplementedError
+async def create_job(data: JobCreate, db: Database, request: Request, response: Response):
+    job = await job_service.create_job(db, data)
+    response.headers["Location"] = str(request.app.url_path_for("get_job", job_id=job.job_id))
+    return job
 
 
 @router.patch("/{job_id}/status", response_model=JobSummaryItem)
