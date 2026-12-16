@@ -1,7 +1,9 @@
 import pytest
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.database import create_tables
+from app.database import create_tables, get_db
+from app.main import app
 from app.seed import seed_jobs
 
 
@@ -21,3 +23,16 @@ async def session_factory(tmp_path):
 async def db(session_factory):
     async with session_factory() as session:
         yield session
+
+
+@pytest.fixture
+async def client(session_factory):
+    async def override_get_db():
+        async with session_factory() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client
+    app.dependency_overrides.clear()

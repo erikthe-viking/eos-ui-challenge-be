@@ -1,23 +1,44 @@
-from fastapi import APIRouter
+from typing import Annotated
 
-from app.models import JobSummaryItem
+from fastapi import APIRouter, Depends, Query, Response
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import get_db
+from app.models import JobStatus, JobSummaryItem
+from app.services import jobs as job_service
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
+Database = Annotated[AsyncSession, Depends(get_db)]
+NOT_FOUND = {404: {"description": "Job not found"}}
+# Larger numbers overflow SQLite's integer and would fail with a 500.
+MAX_OFFSET = 2_147_483_647
+
 
 @router.get("", response_model=list[JobSummaryItem])
-async def get_jobs():
-    raise NotImplementedError
+async def get_jobs(
+    db: Database,
+    response: Response,
+    region: Annotated[list[str] | None, Query()] = None,
+    status: Annotated[list[JobStatus] | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    offset: Annotated[int, Query(ge=0, le=MAX_OFFSET)] = 0,
+):
+    jobs, total = await job_service.list_jobs(
+        db, regions=region or [], statuses=status or [], limit=limit, offset=offset
+    )
+    response.headers["X-Total-Count"] = str(total)
+    return jobs
 
 
 @router.get("/regions", response_model=list[str])
-async def get_regions():
-    raise NotImplementedError
+async def get_regions(db: Database):
+    return await job_service.list_regions(db)
 
 
-@router.get("/{job_id}", response_model=JobSummaryItem)
-async def get_job(job_id: str):
-    raise NotImplementedError
+@router.get("/{job_id}", response_model=JobSummaryItem, responses=NOT_FOUND)
+async def get_job(job_id: str, db: Database):
+    return await job_service.get_job(db, job_id)
 
 
 @router.post("", response_model=JobSummaryItem, status_code=201)
