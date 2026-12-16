@@ -4,13 +4,14 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import JobCreate, JobStatus, JobSummaryItem
+from app.models import JobCreate, JobStatus, JobStatusUpdate, JobSummaryItem
 from app.services import jobs as job_service
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 Database = Annotated[AsyncSession, Depends(get_db)]
 NOT_FOUND = {404: {"description": "Job not found"}}
+CONFLICT = {409: {"description": "The change conflicts with the job's progress"}}
 # Larger numbers overflow SQLite's integer and would fail with a 500.
 MAX_OFFSET = 2_147_483_647
 
@@ -48,6 +49,6 @@ async def create_job(data: JobCreate, db: Database, request: Request, response: 
     return job
 
 
-@router.patch("/{job_id}/status", response_model=JobSummaryItem)
-async def update_job_status(job_id: str):
-    raise NotImplementedError
+@router.patch("/{job_id}/status", response_model=JobSummaryItem, responses=NOT_FOUND | CONFLICT)
+async def update_job_status(job_id: str, data: JobStatusUpdate, db: Database):
+    return await job_service.update_status(db, job_id, data.status_name)

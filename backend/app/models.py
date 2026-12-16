@@ -48,3 +48,9 @@ class JobCreate(BaseModel):
         if error := progress_error(self.status_name, self.percent_complete):
             raise ValueError(error)
         return self
+
+
+class JobStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status_name: JobStatus

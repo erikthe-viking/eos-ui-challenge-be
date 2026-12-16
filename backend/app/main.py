@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.database import create_tables, engine
 from app.routers import jobs
-from app.services.jobs import JobNotFoundError
+from app.services.jobs import InvalidStatusChangeError, JobNotFoundError
 
 
 @asynccontextmanager
@@ -32,3 +32,8 @@ app.include_router(jobs.router, prefix="/api")
 @app.exception_handler(JobNotFoundError)
 async def job_not_found(request: Request, exc: JobNotFoundError):
     return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(InvalidStatusChangeError)
+async def invalid_status_change(request: Request, exc: InvalidStatusChangeError):
+    return JSONResponse(status_code=409, content={"detail": str(exc)})
