@@ -34,7 +34,22 @@ class JobSummaryItem(BaseModel):
 
 class JobCreate(BaseModel):
     # Reject unknown fields, so a typo or a client-sent job_id is not ignored.
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "pad_name": "Bakken Omega",
+                    "region_name": "Bakken",
+                    "plan_start_date": "2026-01-15",
+                    "days_planned": 30,
+                    "status_name": "Active",
+                    "percent_complete": 40,
+                }
+            ]
+        },
+    )
 
     pad_name: str = Field(min_length=1, max_length=100)
     region_name: str = Field(min_length=1, max_length=100)
@@ -51,6 +66,12 @@ class JobCreate(BaseModel):
 
 
 class JobStatusUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid", json_schema_extra={"examples": [{"status_name": "Complete"}]}
+    )
 
     status_name: JobStatus
+
+
+class ErrorResponse(BaseModel):
+    detail: str

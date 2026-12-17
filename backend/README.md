@@ -1,14 +1,16 @@
 # EOS Job Summary API
 
+[![Tests](https://github.com/erikthe-viking/eos-ui-challenge-be/actions/workflows/tests.yml/badge.svg)](https://github.com/erikthe-viking/eos-ui-challenge-be/actions/workflows/tests.yml)
+
 A REST API for drilling and completion jobs, built with FastAPI, async SQLAlchemy and SQLite.
 
 ## Setup
 
-Requires **Python 3.12**. The pinned packages do not install on newer releases such as 3.15.
+Requires **Python 3.11, 3.12 or 3.13**. The pinned packages do not install on 3.14 or newer.
 
 1. Create and activate a virtual environment, from this `backend/` folder:
    ```bash
-   python3.12 -m venv .venv && source .venv/bin/activate
+   python3.12 -m venv .venv && source .venv/bin/activate   # or python3.11 / python3.13
    ```
 2. Install the dependencies:
    ```bash
@@ -57,6 +59,8 @@ curl -i "http://localhost:8000/api/jobs?region=Permian&status=Active&status=On%2
 curl -X PATCH http://localhost:8000/api/jobs/job-004/status \
   -H "Content-Type: application/json" -d '{"status_name": "Complete"}'
 ```
+
+**Creating.** `days_planned` must be 1 to 3650 and names 1 to 100 characters. Unknown fields are rejected.
 
 ## Decisions and tradeoffs
 

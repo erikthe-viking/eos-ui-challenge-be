@@ -4,20 +4,33 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import JobCreate, JobStatus, JobStatusUpdate, JobSummaryItem
+from app.models import ErrorResponse, JobCreate, JobStatus, JobStatusUpdate, JobSummaryItem
 from app.services import jobs as job_service
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 Database = Annotated[AsyncSession, Depends(get_db)]
-NOT_FOUND = {404: {"description": "Job not found"}}
-CONFLICT = {409: {"description": "The change conflicts with the job's progress"}}
+# Extra response details for the /docs page.
+NOT_FOUND = {404: {"model": ErrorResponse, "description": "Job not found"}}
+CONFLICT = {
+    409: {"model": ErrorResponse, "description": "The change conflicts with the job's progress"}
+}
+TOTAL_COUNT = {
+    200: {
+        "headers": {
+            "X-Total-Count": {
+                "description": "Number of jobs matching the filters, ignoring paging",
+                "schema": {"type": "integer"},
+            }
+        }
+    }
+}
 # A generous cap, far below SQLite's 64-bit limit. Past that limit the query
 # would fail with a 500 instead of a 422.
 MAX_OFFSET = 2_147_483_647
 
 
-@router.get("", response_model=list[JobSummaryItem])
+@router.get("", response_model=list[JobSummaryItem], responses=TOTAL_COUNT)
 async def get_jobs(
     db: Database,
     response: Response,
